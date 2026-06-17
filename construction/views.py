@@ -1,143 +1,64 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from .models import ConstructionCompany, Building, Comment
-from .serializers import ConstructionCompanySerializer, BuildingSerializer, CommentSerializer
+from django.shortcuts import get_object_or_404
+from .models import ConstructionCompany, Building
+from .serializers import ConstructionCompanySerializer, BuildingSerializer
 
-
-class ConstructionCompanyListCreateView(APIView):
-    def get(self, request):
+class ConstructionCompanyApiView(APIView):
+    def get(self, request, pk=None):
+        if pk:
+            company = get_object_or_404(ConstructionCompany, pk=pk)
+            return Response(ConstructionCompanySerializer(company).data)
         companies = ConstructionCompany.objects.all()
-        serializer = ConstructionCompanySerializer(companies, many=True)
-        return Response(serializer.data)
+        return Response(ConstructionCompanySerializer(companies, many=True).data)
 
     def post(self, request):
         serializer = ConstructionCompanySerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-
-class ConstructionCompanyDetailView(APIView):
-    def get_object(self, pk):
-        try:
-            return ConstructionCompany.objects.get(pk=pk)
-        except ConstructionCompany.DoesNotExist:
-            return None
-
-    def get(self, request, pk):
-        company = self.get_object(pk)
-        if company is None:
-            return Response(status=status.HTTP_404_NOT_FOUND)
-        serializer = ConstructionCompanySerializer(company)
-        return Response(serializer.data)
+        serializer.is_valid(raise_exception=True)
+        company = ConstructionCompany.objects.create(**serializer.validated_data)
+        return Response(ConstructionCompanySerializer(company).data, status=status.HTTP_201_CREATED)
 
     def put(self, request, pk):
-        company = self.get_object(pk)
-        if company is None:
-            return Response(status=status.HTTP_404_NOT_FOUND)
-        serializer = ConstructionCompanySerializer(company, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        company = get_object_or_404(ConstructionCompany, pk=pk)
+        serializer = ConstructionCompanySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        company.name = serializer.validated_data.get("name", company.name)
+        company.save()
+        return Response(ConstructionCompanySerializer(company).data)
 
     def delete(self, request, pk):
-        company = self.get_object(pk)
-        if company is None:
-            return Response(status=status.HTTP_404_NOT_FOUND)
+        company = get_object_or_404(ConstructionCompany, pk=pk)
         company.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class BuildingListCreateView(APIView):
-    def get(self, request):
+class BuildingApiView(APIView):
+    def get(self, request, pk=None):
+        if pk:
+            building = get_object_or_404(Building, pk=pk)
+            return Response(BuildingSerializer(building).data)
         buildings = Building.objects.all()
-        serializer = BuildingSerializer(buildings, many=True)
-        return Response(serializer.data)
+        return Response(BuildingSerializer(buildings, many=True).data)
 
     def post(self, request):
         serializer = BuildingSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-
-class BuildingDetailView(APIView):
-    def get_object(self, pk):
-        try:
-            return Building.objects.get(pk=pk)
-        except Building.DoesNotExist:
-            return None
-
-    def get(self, request, pk):
-        building = self.get_object(pk)
-        if building is None:
-            return Response(status=status.HTTP_404_NOT_FOUND)
-        serializer = BuildingSerializer(building)
-        return Response(serializer.data)
+        serializer.is_valid(raise_exception=True)
+        building = Building.objects.create(**serializer.validated_data)
+        return Response(BuildingSerializer(building).data, status=status.HTTP_201_CREATED)
 
     def put(self, request, pk):
-        building = self.get_object(pk)
-        if building is None:
-            return Response(status=status.HTTP_404_NOT_FOUND)
-        serializer = BuildingSerializer(building, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        building = get_object_or_404(Building, pk=pk)
+        serializer = BuildingSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        building.name = serializer.validated_data.get("name", building.name)
+        building.address = serializer.validated_data.get("address", building.address)
+        building.company_id = serializer.validated_data.get("company_id", building.company_id)
+        building.save()
+        return Response(BuildingSerializer(building).data)
 
     def delete(self, request, pk):
-        building = self.get_object(pk)
-        if building is None:
-            return Response(status=status.HTTP_404_NOT_FOUND)
+        building = get_object_or_404(Building, pk=pk)
         building.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-
-class CommentListCreateView(APIView):
-    def get(self, request):
-        comments = Comment.objects.all()
-        serializer = CommentSerializer(comments, many=True)
-        return Response(serializer.data)
-
-    def post(self, request):
-        serializer = CommentSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-
-class CommentDetailView(APIView):
-    def get_object(self, pk):
-        try:
-            return Comment.objects.get(pk=pk)
-        except Comment.DoesNotExist:
-            return None
-
-    def get(self, request, pk):
-        comment = self.get_object(pk)
-        if comment is None:
-            return Response(status=status.HTTP_404_NOT_FOUND)
-        serializer = CommentSerializer(comment)
-        return Response(serializer.data)
-
-    def put(self, request, pk):
-        comment = self.get_object(pk)
-        if comment is None:
-            return Response(status=status.HTTP_404_NOT_FOUND)
-        serializer = CommentSerializer(comment, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    def delete(self, request, pk):
-        comment = self.get_object(pk)
-        if comment is None:
-            return Response(status=status.HTTP_404_NOT_FOUND)
-        comment.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)

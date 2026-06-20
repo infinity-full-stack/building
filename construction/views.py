@@ -1,64 +1,45 @@
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
-from django.shortcuts import get_object_or_404
-from .models import ConstructionCompany, Building
-from .serializers import ConstructionCompanySerializer, BuildingSerializer
-
-class ConstructionCompanyApiView(APIView):
-    def get(self, request, pk=None):
-        if pk:
-            company = get_object_or_404(ConstructionCompany, pk=pk)
-            return Response(ConstructionCompanySerializer(company).data)
-        companies = ConstructionCompany.objects.all()
-        return Response(ConstructionCompanySerializer(companies, many=True).data)
-
-    def post(self, request):
-        serializer = ConstructionCompanySerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        company = ConstructionCompany.objects.create(**serializer.validated_data)
-        return Response(ConstructionCompanySerializer(company).data, status=status.HTTP_201_CREATED)
-
-    def put(self, request, pk):
-        company = get_object_or_404(ConstructionCompany, pk=pk)
-        serializer = ConstructionCompanySerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        company.name = serializer.validated_data.get("name", company.name)
-        company.save()
-        return Response(ConstructionCompanySerializer(company).data)
-
-    def delete(self, request, pk):
-        company = get_object_or_404(ConstructionCompany, pk=pk)
-        company.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
+from .models import ConstructionCompany, Building, Comment
+from .serializers import ConstructionCompanySerializer, BuildingSerializer, CommentSerializer
 
 
-class BuildingApiView(APIView):
-    def get(self, request, pk=None):
-        if pk:
-            building = get_object_or_404(Building, pk=pk)
-            return Response(BuildingSerializer(building).data)
-        buildings = Building.objects.all()
-        return Response(BuildingSerializer(buildings, many=True).data)
+class ConstructionCompanyListCreateView(ListCreateAPIView):
+    queryset = ConstructionCompany.objects.all()
+    serializer_class = ConstructionCompanySerializer
 
-    def post(self, request):
-        serializer = BuildingSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        building = Building.objects.create(**serializer.validated_data)
-        return Response(BuildingSerializer(building).data, status=status.HTTP_201_CREATED)
 
-    def put(self, request, pk):
-        building = get_object_or_404(Building, pk=pk)
-        serializer = BuildingSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        building.name = serializer.validated_data.get("name", building.name)
-        building.address = serializer.validated_data.get("address", building.address)
-        building.company_id = serializer.validated_data.get("company_id", building.company_id)
-        building.save()
-        return Response(BuildingSerializer(building).data)
+class ConstructionCompanyDetailView(RetrieveUpdateDestroyAPIView):
+    queryset = ConstructionCompany.objects.all()
+    serializer_class = ConstructionCompanySerializer
 
-    def delete(self, request, pk):
-        building = get_object_or_404(Building, pk=pk)
-        building.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
 
+class BuildingListCreateView(ListCreateAPIView):
+    serializer_class = BuildingSerializer
+
+    def get_queryset(self):
+        queryset = Building.objects.all()
+        company_id = self.request.query_params.get('company_id')
+        min_price = self.request.query_params.get('min_price')
+        max_price = self.request.query_params.get('max_price')
+        if company_id:
+            queryset = queryset.filter(company_id=company_id)
+        if min_price:
+            queryset = queryset.filter(price__gte=min_price)
+        if max_price:
+            queryset = queryset.filter(price__lte=max_price)
+        return queryset
+
+
+class BuildingDetailView(RetrieveUpdateDestroyAPIView):
+    queryset = Building.objects.all()
+    serializer_class = BuildingSerializer
+
+
+class CommentListCreateView(ListCreateAPIView):
+    queryset = Comment.objects.all()
+    serializer_class = CommentSerializer
+
+
+class CommentDetailView(RetrieveUpdateDestroyAPIView):
+    queryset = Comment.objects.all()
+    serializer_class = CommentSerializer

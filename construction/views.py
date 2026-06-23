@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from .models import ConstructionCompany, Building, Comment
 from .serializers import ConstructionCompanySerializer, BuildingSerializer, CommentSerializer
+from .permissions import IsAuthenticatedOrReadOnly, IsAdminOrReadOnly
 
 
 class ConstructionCompanyListCreateView(APIView):
@@ -98,6 +99,8 @@ class BuildingDetailView(APIView):
 
 
 class CommentListCreateView(APIView):
+    permission_classes = [IsAuthenticatedOrReadOnly]
+
     def get(self, request):
         comments = Comment.objects.all()
         serializer = CommentSerializer(comments, many=True)
@@ -112,6 +115,8 @@ class CommentListCreateView(APIView):
 
 
 class CommentDetailView(APIView):
+    permission_classes = [IsAdminOrReadOnly]
+
     def get_object(self, pk):
         try:
             return Comment.objects.get(pk=pk)

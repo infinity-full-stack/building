@@ -48,7 +48,10 @@ class BuildingSerializer(serializers.Serializer):
 
 class CommentSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
-    building = serializers.PrimaryKeyRelatedField(queryset=Building.objects.all())
+    building = BuildingSerializer(read_only=True)
+    building_id = serializers.PrimaryKeyRelatedField(
+        queryset=Building.objects.all(), source='building', write_only=True
+    )
     author = serializers.CharField(max_length=255)
     text = serializers.CharField()
     created_at = serializers.DateTimeField(read_only=True)
